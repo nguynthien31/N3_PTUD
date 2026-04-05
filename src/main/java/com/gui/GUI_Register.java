@@ -14,7 +14,7 @@ public class GUI_Register extends JPanel {
 	private JLabel lblUserError, lblPassError, lblConfirmError, lblNameError;
 	private Image backgroundImage;
 
-	private DAO_NhanVien nv_dao = new DAO_NhanVien();
+	private DAO_NhanVien nv_dao;
 
 	public GUI_Register() {
 		// 1. Tải ảnh nền
@@ -26,6 +26,7 @@ public class GUI_Register extends JPanel {
 		} catch (Exception e) {
 			System.err.println("Không tìm thấy ảnh nền!");
 		}
+		this.nv_dao = new DAO_NhanVien(com.connectDB.ConnectDB.getConnection());
 
 		setLayout(new GridBagLayout());
 

@@ -4,237 +4,232 @@ import com.connectDB.ConnectDB;
 import com.entities.NhanVien;
 import com.enums.ChucVu;
 import com.enums.TrangThaiNhanVien;
-
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 
 public class DAO_NhanVien {
 
-    private Connection conn;
+	private Connection conn;
 
-    public DAO_NhanVien(Connection conn) {
-        this.conn = conn;
-    }
+	public DAO_NhanVien(Connection conn) {
+		this.conn = conn;
+	}
 
-    public DAO_NhanVien() {
-    }
+	// Mapper giúp tái sử dụng code chuyển từ ResultSet sang Object
+	private NhanVien mapResultSet(ResultSet rs) throws SQLException {
+		return new NhanVien(rs.getString("maNV"), rs.getString("tenNV"), rs.getString("sdt"), // Lưu ý: Kiểm tra tên cột
+																								// trong DB là 'sdt' hay
+																								// 'soDienThoai'
+				rs.getString("email"), rs.getString("taiKhoan"), rs.getString("matKhau"),
+				ChucVu.fromString(rs.getString("chucVu")), TrangThaiNhanVien.fromString(rs.getString("trangThai")),
+				rs.getDate("ngayVaoLam"));
+	}
 
-    // ================= GET ALL =================
-    public List<NhanVien> getAllNhanVien() {
-        List<NhanVien> list = new ArrayList<>();
-        String sql = "SELECT * FROM NhanVien ORDER BY ngayVaoLam ASC";
+	// Lấy danh sách toàn bộ nhân viên
+	public List<NhanVien> getAllNhanVien() {
+		List<NhanVien> list = new ArrayList<>();
+		String sql = "SELECT * FROM NhanVien ORDER BY ngayVaoLam ASC";
+		try (PreparedStatement ps = conn.prepareStatement(sql); ResultSet rs = ps.executeQuery()) {
+			while (rs.next()) {
+				list.add(mapResultSet(rs));
+			}
+		} catch (SQLException e) {
+			e.printStackTrace();
+		}
+		return list;
+	}
 
-        try (PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+	// Tìm kiếm theo tên
+	public List<NhanVien> findNhanVienByTenNV(String keyword) {
+		List<NhanVien> list = new ArrayList<>();
+		String sql = "SELECT * FROM NhanVien WHERE tenNV LIKE ?";
+		try (PreparedStatement ps = conn.prepareStatement(sql)) {
+			ps.setString(1, "%" + keyword + "%");
+			try (ResultSet rs = ps.executeQuery()) {
+				while (rs.next()) {
+					list.add(mapResultSet(rs));
+				}
+			}
+		} catch (SQLException e) {
+			e.printStackTrace();
+		}
+		return list;
+	}
 
-            while (rs.next()) {
-                list.add(mapResultSet(rs));
-            }
+	// Thêm nhân viên mới (Đã sửa lỗi Index)
+	public boolean insertNhanVien(NhanVien nv) {
+		String sql = "INSERT INTO NhanVien(tenNV, sdt, email, taiKhoan, matKhau, chucVu, trangThai, ngayVaoLam) "
+				+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+		try (PreparedStatement ps = conn.prepareStatement(sql)) {
+			ps.setString(1, nv.getTenNV());
+			ps.setString(2, nv.getSdt());
+			ps.setString(3, nv.getEmail());
+			ps.setString(4, nv.getTaiKhoan());
+			ps.setString(5, nv.getMatKhau());
+			ps.setString(6, nv.getChucVu().name());
+			ps.setString(7, nv.getTrangThai().name());
+			ps.setDate(8, new java.sql.Date(nv.getNgayVaoLam().getTime()));
+			return ps.executeUpdate() > 0;
+		} catch (SQLException e) {
+			e.printStackTrace();
+			return false;
+		}
+	}
 
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+	// Cập nhật nhân viên (Dùng cho trang Quản lý)
+	public boolean updateNhanVien(NhanVien nv) {
+		String sql = "UPDATE NhanVien SET tenNV=?, sdt=?, email=?, taiKhoan=?, matKhau=?, chucVu=?, trangThai=?, ngayVaoLam=? WHERE maNV=?";
+		try (PreparedStatement ps = conn.prepareStatement(sql)) {
+			ps.setString(1, nv.getTenNV());
+			ps.setString(2, nv.getSdt());
+			ps.setString(3, nv.getEmail());
+			ps.setString(4, nv.getTaiKhoan());
+			ps.setString(5, nv.getMatKhau());
+			ps.setString(6, nv.getChucVu().name());
+			ps.setString(7, nv.getTrangThai().name());
+			ps.setDate(8, new java.sql.Date(nv.getNgayVaoLam().getTime()));
+			ps.setString(9, nv.getMaNV());
+			return ps.executeUpdate() > 0;
+		} catch (SQLException e) {
+			e.printStackTrace();
+			return false;
+		}
+	}
 
-        return list;
-    }
+	// Cập nhật Profile (Dùng cho trang cá nhân - chỉ sửa thông tin cơ bản)
+	public boolean updateProfile(NhanVien nv) {
+		String sql = "UPDATE NhanVien SET tenNV=?, sdt=?, email=? WHERE maNV=?";
+		try (PreparedStatement pst = conn.prepareStatement(sql)) {
+			pst.setString(1, nv.getTenNV());
+			pst.setString(2, nv.getSdt());
+			pst.setString(3, nv.getEmail());
+			pst.setString(4, nv.getMaNV());
+			return pst.executeUpdate() > 0;
+		} catch (SQLException e) {
+			e.printStackTrace();
+			return false;
+		}
+	}
 
-    // ================= GET BY ID =================
-    public NhanVien getNhanVienByID(String maNV) {
-        String sql = "SELECT * FROM NhanVien WHERE maNV = ?";
-
-        try (PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, maNV);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    return mapResultSet(rs);
-                }
-            }
-
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-
-        return null;
-    }
-
-    // ================= SEARCH BY TEN =================
-    public List<NhanVien> findNhanVienByTenNV(String keyword) {
-        List<NhanVien> list = new ArrayList<>();
-        String sql = "SELECT * FROM NhanVien WHERE tenNV LIKE ?";
-
-        try (PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, "%" + keyword + "%");
-
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    list.add(mapResultSet(rs));
-                }
-            }
-
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-
-        return list;
-    }
-
-    // ================= INSERT =================
-
-    public boolean insertNhanVien(NhanVien nv) {
-        String sql = "INSERT INTO NhanVien(tenNV, sdt, email, taiKhoan, matKhau, chucVu, trangThai, ngayVaoLam) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
-
-        try (PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setString(1, nv.getTenNV());
-            ps.setString(2, nv.getSdt());
-            ps.setString(3, nv.getEmail());
-            ps.setString(5, nv.getTaiKhoan());
-            ps.setString(6, nv.getMatKhau());
-            ps.setString(7, nv.getChucVu().name()); // QUANLY
-            ps.setString(8, nv.getTrangThai().name()); // HOATDONG
-            ps.setDate(9, new java.sql.Date(nv.getNgayVaoLam().getTime()));
-
-            return ps.executeUpdate() > 0;
-
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+	// Đổi mật khẩu
+	public boolean updatePassword(String taiKhoan, String newPassword) {
+    String sql = "UPDATE NhanVien SET matKhau = ? WHERE taiKhoan = ?";
+    try (Connection con = com.connectDB.ConnectDB.getConnection();
+         PreparedStatement ps = con.prepareStatement(sql)) {
+        
+        ps.setString(1, newPassword);
+        ps.setString(2, taiKhoan);
+        
+        return ps.executeUpdate() > 0;
+    } catch (SQLException e) {
+        System.err.println("Lỗi cập nhật mật khẩu: " + e.getMessage());
         return false;
     }
+}
 
-    // ================= UPDATE =================
-    public boolean updateNhanVien(NhanVien nv) {
-        String sql = "UPDATE NhanVien SET " +
-                "tenNV = ?, sdt = ?, email = ?, taiKhoan = ?, matKhau = ?, chucVu = ?, " +
-                "trangThai = ?, ngayVaoLam = ? " +
-                "WHERE maNV = ?";
+	// Kiểm tra đăng nhập
+	public NhanVien checkLogin(String username, String password) {
+		String sql = "SELECT * FROM NhanVien WHERE taiKhoan = ? AND matKhau = ? AND trangThai = 'HOATDONG'";
+		try (PreparedStatement ps = conn.prepareStatement(sql)) {
+			ps.setString(1, username);
+			ps.setString(2, password);
+			try (ResultSet rs = ps.executeQuery()) {
+				if (rs.next())
+					return mapResultSet(rs);
+			}
+		} catch (SQLException e) {
+			e.printStackTrace();
+		}
+		return null;
+	}
 
-        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+	// Kiểm tra mã tồn tại
+	public boolean isIdExists(String id) {
+		String sql = "SELECT COUNT(*) FROM NhanVien WHERE maNV = ?";
+		try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+			stmt.setString(1, id);
+			try (ResultSet rs = stmt.executeQuery()) {
+				if (rs.next())
+					return rs.getInt(1) > 0;
+			}
+		} catch (SQLException e) {
+			e.printStackTrace();
+		}
+		return false;
+	}
 
-            ps.setString(1, nv.getTenNV());
-            ps.setString(2, nv.getSdt());
-            ps.setString(3, nv.getEmail());
-            ps.setString(4, nv.getTaiKhoan());
-            ps.setString(5, nv.getMatKhau());
-            ps.setString(6, nv.getChucVu().name());
-            ps.setString(7, nv.getTrangThai().name());
-            ps.setDate(8, new java.sql.Date(nv.getNgayVaoLam().getTime()));
-            ps.setString(9, nv.getMaNV());
+	public NhanVien getNhanVienByID(String maNV) {
+		String sql = "SELECT * FROM NhanVien WHERE maNV = ?";
+		try (PreparedStatement ps = conn.prepareStatement(sql)) {
+			ps.setString(1, maNV);
+			try (ResultSet rs = ps.executeQuery()) {
+				if (rs.next())
+					return mapResultSet(rs);
+			}
+		} catch (SQLException e) {
+			e.printStackTrace();
+		}
+		return null;
+	}
 
-            return ps.executeUpdate() > 0;
+	public boolean create(String taiKhoan, String tenNV, String matKhau, String chucVu) {
+		String sql = "INSERT INTO NhanVien (maNV, tenNV, taiKhoan, matKhau, chucVu, trangThai, ngayVaoLam) "
+				+ "VALUES (?, ?, ?, ?, ?, ?, ?)";
+		try (PreparedStatement ps = conn.prepareStatement(sql)) {
+			// Vì là đăng ký mới, ta tạm lấy maNV trùng với taiKhoan hoặc dùng cơ chế sinh
+			// mã
+			ps.setString(1, taiKhoan);
+			ps.setString(2, tenNV);
+			ps.setString(3, taiKhoan);
+			ps.setString(4, matKhau);
 
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+			// Chuyển đổi String sang Enum (Giả sử bạn dùng chuẩn Tiếng Việt hoặc map tương
+			// ứng)
+			ps.setString(5, chucVu.equals("Quản lý") ? "QUANLY" : "NHANVIEN");
+			ps.setString(6, "HOATDONG");
+			ps.setDate(7, new java.sql.Date(System.currentTimeMillis()));
 
-        return false;
-    }
+			return ps.executeUpdate() > 0;
+		} catch (SQLException e) {
+			e.printStackTrace();
+			return false;
+		}
+	}
 
-    // ================= MAP =================
-    private NhanVien mapResultSet(ResultSet rs) throws SQLException {
-        return new NhanVien(
-                rs.getString("maNV"),
-                rs.getString("tenNV"),
-                rs.getString("sdt"),
-                rs.getString("email"),
-                rs.getString("taiKhoan"),
-                rs.getString("matKhau"),
-                ChucVu.fromString(rs.getString("chucVu")),
-                TrangThaiNhanVien.fromString(rs.getString("trangThai")),
-                rs.getDate("ngayVaoLam")
-        );
-    }
+	// Thêm hàm này để xử lý Quên mật khẩu
+	public boolean verifyUserForReset(String maNV, String sdt) {
+		String sql = "SELECT COUNT(*) FROM NhanVien WHERE maNV = ? AND sdt = ?";
+		try (PreparedStatement ps = conn.prepareStatement(sql)) {
+			ps.setString(1, maNV);
+			ps.setString(2, sdt);
+			try (ResultSet rs = ps.executeQuery()) {
+				if (rs.next())
+					return rs.getInt(1) > 0;
+			}
+		} catch (SQLException e) {
+			e.printStackTrace();
+		}
+		return false;
+	}
 
-    /**
-     * --- HÀM ĐĂNG NHẬP --- Kiểm tra tài khoản, mật khẩu và trạng thái hoạt động
-     */
-    public boolean checkLogin(String username, String password) {
-        // Lưu ý: Tên cột 'trangThai' phải khớp với DB của bạn (có thể là trangThaiNV)
-        String sql = "SELECT maNV FROM NhanVien WHERE maNV = ? AND matKhau = ? AND (trangThai = 'HOATDONG' OR trangThai = 'HOAT DONG')";
+	public boolean verifyUserByEmail(String taiKhoan, String email) {
+		String sql = "SELECT COUNT(*) FROM NhanVien WHERE taiKhoan = ? AND email = ?";
+		// Sử dụng try-with-resources để tự động đóng kết nối, tránh rò rỉ bộ nhớ
+		try (Connection con = com.connectDB.ConnectDB.getConnection();
+				PreparedStatement ps = con.prepareStatement(sql)) {
 
-        try (Connection con = ConnectDB.getConnection(); PreparedStatement stmt = con.prepareStatement(sql)) {
+			ps.setString(1, taiKhoan);
+			ps.setString(2, email);
 
-            stmt.setString(1, username);
-            stmt.setString(2, password);
-
-            try (ResultSet rs = stmt.executeQuery()) {
-                return rs.next();
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
-            return false;
-        }
-    }
-
-    public boolean create(String maNV, String tenNV, String matKhau, String chucVu) {
-        String sql = "INSERT INTO NhanVien (maNV, tenNV, matKhau, chucVu, trangThai) VALUES (?, ?, ?, ?, ?)";
-
-        try (Connection con = ConnectDB.getConnection(); PreparedStatement stmt = con.prepareStatement(sql)) {
-
-            stmt.setString(1, maNV);
-            stmt.setString(2, tenNV);
-            stmt.setString(3, matKhau);
-            // Chuẩn hóa chức vụ để phân quyền dễ hơn
-            stmt.setString(4, chucVu);
-            stmt.setString(5, "HOATDONG");
-
-            return stmt.executeUpdate() > 0;
-        } catch (SQLException e) {
-            e.printStackTrace();
-            return false;
-        }
-    }
-
-    /**
-     * --- KIỂM TRA MÃ NV TỒN TẠI ---
-     */
-    public boolean isIdExists(String id) {
-        String sql = "SELECT COUNT(*) FROM NhanVien WHERE maNV = ?";
-        try (Connection con = ConnectDB.getConnection(); PreparedStatement stmt = con.prepareStatement(sql)) {
-
-            if (con == null)
-                return false;
-
-            stmt.setString(1, id);
-            try (ResultSet rs = stmt.executeQuery()) {
-                if (rs.next()) {
-                    return rs.getInt(1) > 0;
-                }
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-        return false;
-    }
-
-    /**
-     * --- HÀM LẤY ĐỐI TƯỢNG NHÂN VIÊN THEO ID --- Dùng để lấy Tên và Chức vụ sau
-     * khi đăng nhập thành công
-     */
-    public NhanVien getNhanVienById(String id) {
-        NhanVien nv = null;
-        String sql = "SELECT * FROM NhanVien WHERE maNV = ?";
-
-        try (Connection con = ConnectDB.getConnection(); PreparedStatement stmt = con.prepareStatement(sql)) {
-
-            stmt.setString(1, id);
-            try (ResultSet rs = stmt.executeQuery()) {
-                if (rs.next()) {
-                    nv = new NhanVien();
-                    nv.setMaNV(rs.getString("maNV"));
-                    nv.setTenNV(rs.getString("tenNV"));
-                    nv.setChucVu(ChucVu.fromString(rs.getString("chucVu"))  );
-                    nv.setMatKhau(rs.getString("matKhau"));
-
-                    nv.setTrangThai(TrangThaiNhanVien.fromString(rs.getString("trangThai")));
-                }
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-        return nv;
-    }
+			try (ResultSet rs = ps.executeQuery()) {
+				if (rs.next()) {
+					return rs.getInt(1) > 0;
+				}
+			}
+		} catch (SQLException e) {
+			System.err.println("Lỗi truy vấn verifyUserByEmail: " + e.getMessage());
+		}
+		return false;
+	}
 }

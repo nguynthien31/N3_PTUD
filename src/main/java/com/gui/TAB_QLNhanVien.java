@@ -493,14 +493,15 @@ public class TAB_QLNhanVien extends JPanel {
         t.addMouseListener(new java.awt.event.MouseAdapter() {
             @Override
             public void mouseClicked(java.awt.event.MouseEvent e) {
-                if (e.getClickCount() == 2) {
-                    int row = t.getSelectedRow();
-                    if (row >= 0) {
-                        String maNV = tableModel.getValueAt(row, 0).toString();
-                        NhanVien nv = daoNhanVien.getNhanVienById(maNV);
-                        openDialog(nv); // ✅ truyền object
-                    }
-                }
+            	if (e.getClickCount() == 2) {
+            	    int row = t.getSelectedRow();
+            	    if (row >= 0) {
+            	        String maNV = tableModel.getValueAt(row, 0).toString();
+            	        // Đổi thành chữ ID viết hoa
+            	        NhanVien nv = daoNhanVien.getNhanVienByID(maNV); 
+            	        openDialog(nv);
+            	    }
+            	}
             }
         });
 

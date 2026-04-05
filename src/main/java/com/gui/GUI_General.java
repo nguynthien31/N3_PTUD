@@ -51,7 +51,7 @@ public class GUI_General extends JPanel {
 		tab_LichTrinh_ChuyenTau = new TAB_LichTrinh_ChuyenTau();
 		tab_Gia = new TAB_Gia();
 		tab_QLNhanVien = new TAB_QLNhanVien();
-		tab_QLKhachHang = new TAB_QLKhachHang();
+		tab_QLKhachHang = new TAB_QLKhachHang(nv);
 		tab_KhuyenMai = new TAB_KhuyenMai();
 		tab_ThongKeDoanhThu = new TAB_ThongKeDoanhThu();
 		tab_ThongKeVe = new TAB_ThongKeVe();
@@ -80,38 +80,29 @@ public class GUI_General extends JPanel {
 	}
 
 	private void addTabButtons(JPanel sidebar, NhanVien nv) {
-		// Kiểm tra chức vụ (phân biệt Quản lý và Nhân viên)
-        boolean isAdmin = nv.getChucVu() == ChucVu.QUANLY
-                || nv.getChucVu() == ChucVu.ADMIN;
+		boolean isAdmin = (nv.getChucVu() == ChucVu.ADMIN);
+		boolean isQuanLy = (nv.getChucVu() == ChucVu.QUANLY);
+		boolean canAccessMain = (nv.getChucVu() == ChucVu.NHANVIEN || isAdmin);
+		boolean canAccessAdminTools = (isQuanLy || isAdmin);
 
-		// CHỨC NĂNG CHÍNH - Cả 2 đều có quyền
 		sidebar.add(createSideTitle("CHỨC NĂNG CHÍNH"));
 		addTabButton(sidebar, "Màn hình chính", tab_Dashboard, true);
-		addTabButton(sidebar, "Bán vé", tab_BanVe, true);
-		addTabButton(sidebar, "Hoàn vé", tab_HoanVe, true);
-		addTabButton(sidebar, "Thanh toán & Lập hóa đơn", tab_ThanhToanLapHD, true);
+		addTabButton(sidebar, "Bán vé", tab_BanVe, canAccessMain);
+		addTabButton(sidebar, "Hoàn vé", tab_HoanVe, canAccessMain);
+		addTabButton(sidebar, "Tra cứu hóa đơn", tab_ThanhToanLapHD, canAccessMain);
 
-		// QUẢN LÝ HỆ THỐNG
 		sidebar.add(createSideTitle("QUẢN LÝ HỆ THỐNG"));
-
-		// Đoàn tàu, Lịch trình, Khách hàng, Khuyến mãi: Nhân viên & Quản lý đều được
-		// vào
 		addDropdownMenu(sidebar, "Quản lý Đoàn tàu", new String[] { "Tàu", "Toa & Chỗ ngồi" },
-				new JPanel[] { tab_Tau, tab_Toa_ChoNgoi }, true);
-
+				new JPanel[] { tab_Tau, tab_Toa_ChoNgoi }, canAccessAdminTools);
 		addDropdownMenu(sidebar, "Lịch trình & Giá", new String[] { "Ga & Tuyến", "Lịch trình & Chuyến", "Bảng Giá" },
-				new JPanel[] { tab_Ga_Tuyen, tab_LichTrinh_ChuyenTau, tab_Gia }, true);
+				new JPanel[] { tab_Ga_Tuyen, tab_LichTrinh_ChuyenTau, tab_Gia }, canAccessAdminTools);
+		addTabButton(sidebar, "Quản lý Nhân viên", tab_QLNhanVien, canAccessAdminTools);
+		addTabButton(sidebar, "Quản lý Khách hàng", tab_QLKhachHang, canAccessAdminTools);
+		addTabButton(sidebar, "Khuyến mãi", tab_KhuyenMai, canAccessAdminTools);
 
-		// Quản lý Nhân viên: CHỈ Quản lý được vào
-		addTabButton(sidebar, "Quản lý Nhân viên", tab_QLNhanVien, isAdmin);
-
-		addTabButton(sidebar, "Quản lý Khách hàng", tab_QLKhachHang, true);
-		addTabButton(sidebar, "Khuyến mãi", tab_KhuyenMai, true);
-
-		// BÁO CÁO - CHỈ Quản lý được vào
 		sidebar.add(createSideTitle("BÁO CÁO"));
 		addDropdownMenu(sidebar, "Thống kê", new String[] { "Doanh thu", "Lượng vé" },
-				new JPanel[] { tab_ThongKeDoanhThu, tab_ThongKeVe }, isAdmin);
+				new JPanel[] { tab_ThongKeDoanhThu, tab_ThongKeVe }, canAccessAdminTools);
 
 		sidebar.add(Box.createVerticalGlue());
 	}
@@ -119,7 +110,6 @@ public class GUI_General extends JPanel {
 	private void addTabButton(JPanel sidebar, String title, JPanel target, boolean canAccess) {
 		JButton btn = createStyledButton(title, false);
 		btn.setEnabled(canAccess);
-
 		if (canAccess) {
 			btn.addActionListener(e -> {
 				updateActiveButton(btn);
@@ -129,7 +119,6 @@ public class GUI_General extends JPanel {
 			btn.setForeground(new Color(200, 200, 200));
 			btn.setToolTipText("Chức năng này chỉ dành cho Quản lý");
 		}
-
 		sidebar.add(btn);
 		if (title.equals("Màn hình chính")) {
 			activeButton = btn;
@@ -141,7 +130,6 @@ public class GUI_General extends JPanel {
 			boolean canAccess) {
 		JButton parentBtn = createStyledButton("▼ " + title, false);
 		parentBtn.setEnabled(canAccess);
-
 		JPanel subMenuPanel = new JPanel();
 		subMenuPanel.setLayout(new BoxLayout(subMenuPanel, BoxLayout.Y_AXIS));
 		subMenuPanel.setOpaque(false);
@@ -157,7 +145,6 @@ public class GUI_General extends JPanel {
 				});
 				subMenuPanel.add(subBtn);
 			}
-
 			parentBtn.addActionListener(e -> {
 				subMenuPanel.setVisible(!subMenuPanel.isVisible());
 				sidebar.revalidate();
@@ -165,7 +152,6 @@ public class GUI_General extends JPanel {
 		} else {
 			parentBtn.setForeground(new Color(200, 200, 200));
 		}
-
 		sidebar.add(parentBtn);
 		sidebar.add(subMenuPanel);
 	}
@@ -237,6 +223,27 @@ public class GUI_General extends JPanel {
 		JLabel lblName = new JLabel(nv.getTenNV());
 		lblName.setFont(new Font("Segoe UI", Font.BOLD, 18));
 		lblName.setForeground(Color.WHITE);
+		lblName.setCursor(new Cursor(Cursor.HAND_CURSOR));
+
+		lblName.addMouseListener(new MouseAdapter() {
+			@Override
+			public void mouseClicked(MouseEvent e) {
+				JFrame parentFrame = (JFrame) SwingUtilities.getWindowAncestor(GUI_General.this);
+				GD_ThongTinCaNhan dialog = new GD_ThongTinCaNhan(parentFrame, nv);
+				dialog.setVisible(true);
+				lblName.setText(nv.getTenNV());
+			}
+
+			@Override
+			public void mouseEntered(MouseEvent e) {
+				lblName.setForeground(new Color(200, 230, 255));
+			}
+
+			@Override
+			public void mouseExited(MouseEvent e) {
+				lblName.setForeground(Color.WHITE);
+			}
+		});
 
 		JLabel lblRole = new JLabel(nv.getChucVu().getLabel());
 		lblRole.setFont(new Font("Segoe UI", Font.PLAIN, 14));
@@ -272,17 +279,46 @@ public class GUI_General extends JPanel {
 		lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 20));
 		lblTitle.setForeground(SIDEBAR_BG);
 		pnlLogoTitle.add(lblTitle);
-
 		header.add(pnlLogoTitle, BorderLayout.WEST);
 
+		// --- NÚT ĐĂNG XUẤT ---
 		JButton btnLogout = new JButton("Đăng xuất");
 		btnLogout.setBackground(new Color(220, 53, 69));
 		btnLogout.setForeground(Color.WHITE);
 		btnLogout.setFont(new Font("Segoe UI", Font.BOLD, 13));
 		btnLogout.setFocusPainted(false);
+		btnLogout.setCursor(new Cursor(Cursor.HAND_CURSOR));
+
 		btnLogout.addActionListener(e -> {
-			if (JOptionPane.showConfirmDialog(this, "Bạn có muốn đăng xuất?") == 0)
-				System.exit(0);
+			// Hiển thị thông báo xác nhận
+			int confirm = JOptionPane.showConfirmDialog(this, "Bạn có chắc chắn muốn đăng xuất không?",
+					"Xác nhận đăng xuất", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
+
+			if (confirm == JOptionPane.YES_OPTION) {
+				// 1. Đóng cửa sổ hiện tại (MainFrame của GUI_General)
+				Window currentWindow = SwingUtilities.getWindowAncestor(this);
+				if (currentWindow != null) {
+					currentWindow.dispose();
+				}
+
+				// 2. Chạy lại cấu hình giống hệt trong file Main.java
+				SwingUtilities.invokeLater(() -> {
+					JFrame loginFrame = new JFrame("Hệ thống quản lý bán vé ga tàu - Đăng nhập");
+					GUI_Login loginPanel = new GUI_Login();
+
+					// Thiết lập quan hệ giữa Panel và Frame
+					loginPanel.setParentFrame(loginFrame);
+
+					loginFrame.setContentPane(loginPanel);
+					loginFrame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+
+					// Sử dụng pack() và setResizable(false) để giống hệt lúc khởi động app
+					loginFrame.pack();
+					loginFrame.setResizable(false);
+					loginFrame.setLocationRelativeTo(null);
+					loginFrame.setVisible(true);
+				});
+			}
 		});
 
 		JPanel pnlRight = new JPanel(new FlowLayout(FlowLayout.RIGHT, 20, 12));
